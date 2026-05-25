@@ -143,11 +143,16 @@ export const useUserStore = defineStore('user', () => {
   })
 
   const isTrialActive = computed(() => {
+    const config = useRuntimeConfig()
+    // Self-hosted mode (no Stripe) grants permanent full access — no trial to display.
+    if (!config.public.stripePublishableKey) return false
     if (!user.value?.trialEndsAt) return false
     return new Date(user.value.trialEndsAt) > new Date()
   })
 
   const trialDaysRemaining = computed(() => {
+    const config = useRuntimeConfig()
+    if (!config.public.stripePublishableKey) return 0
     if (!user.value?.trialEndsAt) return 0
     const end = new Date(user.value.trialEndsAt).getTime()
     const now = new Date().getTime()

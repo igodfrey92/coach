@@ -66,9 +66,12 @@ export default defineEventHandler(async (event) => {
 
   const quotas = await getQuotaSummary(userId)
 
+  const config = useRuntimeConfig()
+  const isSelfHosted = !config.stripeSecretKey
+
   return {
-    tier: user.subscriptionTier,
-    trialEndsAt: user.trialEndsAt,
+    tier: isSelfHosted ? 'PRO' : user.subscriptionTier,
+    trialEndsAt: isSelfHosted ? null : user.trialEndsAt,
     quotas
   }
 })

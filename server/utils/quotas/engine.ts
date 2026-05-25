@@ -24,10 +24,17 @@ export async function getQuotaStatus(
 
     if (!user) return null
 
-    // Trial Logic: If user is FREE but has an active trial, they get SUPPORTER quotas
+    const config = useRuntimeConfig()
+    const isSelfHosted = !config.stripeSecretKey
+
+    // Trial Logic: If user is FREE but has an active trial, they get SUPPORTER quotas.
+    // Self-hosted mode (no Stripe): everyone gets PRO quotas, matching entitlements.
     const isTrialActive = user.trialEndsAt && new Date(user.trialEndsAt) > new Date()
-    const effectiveTier: SubscriptionTier =
-      user.subscriptionTier === 'FREE' && isTrialActive ? 'SUPPORTER' : user.subscriptionTier
+    const effectiveTier: SubscriptionTier = isSelfHosted
+      ? 'PRO'
+      : user.subscriptionTier === 'FREE' && isTrialActive
+        ? 'SUPPORTER'
+        : user.subscriptionTier
 
     const quotaDef = QUOTA_REGISTRY[effectiveTier][canonicalOp]
 
@@ -172,9 +179,15 @@ export async function getQuotaSummary(userId: string): Promise<QuotaStatus[]> {
 
     if (!user) return []
 
+    const config = useRuntimeConfig()
+    const isSelfHosted = !config.stripeSecretKey
+
     const isTrialActive = user.trialEndsAt && new Date(user.trialEndsAt) > new Date()
-    const effectiveTier: SubscriptionTier =
-      user.subscriptionTier === 'FREE' && isTrialActive ? 'SUPPORTER' : user.subscriptionTier
+    const effectiveTier: SubscriptionTier = isSelfHosted
+      ? 'PRO'
+      : user.subscriptionTier === 'FREE' && isTrialActive
+        ? 'SUPPORTER'
+        : user.subscriptionTier
 
     const ops = Object.keys(QUOTA_REGISTRY[effectiveTier]) as QuotaOperation[]
 
